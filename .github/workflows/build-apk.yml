@@ -1,0 +1,63 @@
+
+name: Build FuelMate Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip \
+            python3-pip python3-venv \
+            build-essential \
+            autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev \
+            libncursesw5-dev libtinfo6 \
+            cmake libffi-dev libssl-dev \
+            automake autopoint gettext
+
+      - name: Install Buildozer
+        run: |
+          python3 -m venv ~/build-env
+          source ~/build-env/bin/activate
+          pip install --upgrade pip
+          pip install buildozer cython==0.29.34
+
+      - name: Configure and build APK
+        working-directory: FuelMate
+        run: |
+          source ~/build-env/bin/activate
+          buildozer init
+          sed -i 's/^title = .*/title = FuelMate/' buildozer.spec
+          sed -i 's/^package.name = .*/package.name = fuelmate/' buildozer.spec
+          sed -i 's/^package.domain = .*/package.domain = org.farhan/' buildozer.spec
+          sed -i 's/^requirements = .*/requirements = python3,kivy/' buildozer.spec
+          sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
+          sed -i 's/^# *android.archs = .*/android.archs = arm64-v8a/' buildozer.spec
+          buildozer -v android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FuelMate-APK
+          path: FuelMate/bin/*.apk
+          if-no-files-found: error
+          retention-days: 7

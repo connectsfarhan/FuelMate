@@ -31,26 +31,12 @@ jobs:
             cmake libffi-dev libssl-dev \
             automake autopoint gettext
 
-      - name: Configure Android SDK
-        run: |
-          mkdir -p "$ANDROID_HOME/tools/bin"
-
-          ln -sf \
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "$ANDROID_HOME/tools/bin/sdkmanager"
-
-          echo "Android SDK configured"
-          echo "SDK Path: $ANDROID_HOME"
-
       - name: Install Buildozer
         run: |
           python3 -m venv ~/build-env
           source ~/build-env/bin/activate
-
           pip install --upgrade pip
           pip install buildozer setuptools cython==0.29.34
-
-          buildozer --version
 
       - name: Configure FuelMate
         run: |
@@ -58,37 +44,55 @@ jobs:
 
           buildozer init
 
-          sed -i 's/^title = .*/title = FuelMate/' buildozer.spec
-          sed -i 's/^package.name = .*/package.name = fuelmate/' buildozer.spec
-          sed -i 's/^package.domain = .*/package.domain = org.farhan/' buildozer.spec
-          sed -i 's/^requirements = .*/requirements = python3,kivy/' buildozer.spec
-          sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
-
           python3 - <<'PY'
           from pathlib import Path
 
           path = Path("buildozer.spec")
           content = path.read_text()
 
-          content = "\n".join(
-              line for line in content.splitlines()
-              if not line.lstrip().startswith(
-                  ("android.skip_update =", "#android.skip_update =")
-              )
-          )
+          settings = {
+              "title": "FuelMate",
+              "package.name": "fuelmate",
+              "package.domain": "org.farhan",
+              "requirements": "python3,kivy",
+              "orientation": "portrait",
+              "android.api": "35",
+              "android.minapi": "23",
+              "android.sdk_path": "/usr/local/lib/android/sdk",
+              "android.skip_update": "True",
+              "android.accept_sdk_license": "True",
+          }
 
-          content = content.replace(
-              "[app]",
-              "[app]\nandroid.skip_update = True",
-              1
-          )
+          lines = content.splitlines()
 
-          path.write_text(content + "\n")
+          for key, value in settings.items():
+              lines = [
+                  line for line in lines
+                  if not line.strip().startswith(
+                      (key + " =", "#" + key + " =")
+                  )
+              ]
+
+          index = lines.index("[app]") + 1
+
+          for key, value in settings.items():
+              lines.insert(index, f"{key} = {value}")
+              index += 1
+
+          path.write_text("\n".join(lines) + "\n")
+
+          print("===== FINAL ANDROID CONFIGURATION =====")
+          for line in lines:
+              if line.startswith("android."):
+                  print(line)
           PY
 
-          echo "===== VERIFY CONFIGURATION ====="
-          grep -n "android.skip_update" buildozer.spec
-          grep -n "android.sdk_path" buildozer.spec
+      - name: Verify Android SDK
+        run: |
+          echo "SDK: $ANDROID_HOME"
+          ls -la "$ANDROID_HOME/build-tools"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          echo "AIDL executable found"
 
       - name: Build Android APK
         run: |

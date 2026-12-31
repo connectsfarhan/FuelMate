@@ -21,6 +21,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      
+      - name: Inspect Android SDK
+        run: |
+          echo "Android SDK: $ANDROID_HOME"
+          echo "Installed Build Tools:"
+          ls -la "$ANDROID_HOME/build-tools" || true
+
+          echo "Installed Android platforms:"
+          ls -la "$ANDROID_HOME/platforms" || true
+
+          echo "Available SDK manager:"
+          find "$ANDROID_HOME" -name sdkmanager -type f
+
+
       - name: Install dependencies
         run: |
           sudo apt-get update

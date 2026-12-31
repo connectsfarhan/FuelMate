@@ -103,6 +103,14 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          cat > "$ANDROID_HOME/tools/bin/sdkmanager" <<'EOF'
+          #!/usr/bin/env bash
+          exec "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "$@"
+          EOF
+          chmod +x "$ANDROID_HOME/tools/bin/sdkmanager"
+          "$ANDROID_HOME/tools/bin/sdkmanager" --version
+
           echo "Buildozer configuration prepared"
           grep -E '^(title|package.name|package.domain|requirements|orientation|android.api|android.sdk_path|android.accept_sdk_license|android.skip_update)' buildozer.spec
 

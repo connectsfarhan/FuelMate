@@ -41,6 +41,7 @@ jobs:
           pip install --upgrade pip
           pip install buildozer setuptools cython==0.29.34
 
+
       - name: Prepare Android configuration
         run: |
           source ~/build-env/bin/activate
@@ -52,8 +53,13 @@ jobs:
           sed -i 's/^requirements = .*/requirements = python3,kivy/' buildozer.spec
           sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
 
-          echo "Android configuration created"
-          cat buildozer.spec
+          sed -i 's/^# *android.build_tools_version = .*/android.build_tools_version = 35.0.0/' buildozer.spec
+          sed -i 's/^# *android.api = .*/android.api = 35/' buildozer.spec
+          sed -i 's/^# *android.accept_sdk_license = .*/android.accept_sdk_license = True/' buildozer.spec
+
+          echo "Buildozer configuration prepared"
+          grep -E '^(title|package.name|package.domain|requirements|orientation|android.build_tools_version|android.api|android.accept_sdk_license)' buildozer.spec
+
 
       - name: Build Android APK
         run: |

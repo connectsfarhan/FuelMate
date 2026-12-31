@@ -40,7 +40,7 @@ jobs:
             "$ANDROID_HOME/tools/bin/sdkmanager"
 
           echo "Android SDK configured"
-          ls -la "$ANDROID_HOME/tools/bin"
+          echo "SDK Path: $ANDROID_HOME"
 
       - name: Install Buildozer
         run: |
@@ -49,6 +49,8 @@ jobs:
 
           pip install --upgrade pip
           pip install buildozer setuptools cython==0.29.34
+
+          buildozer --version
 
       - name: Configure FuelMate
         run: |
@@ -62,14 +64,31 @@ jobs:
           sed -i 's/^requirements = .*/requirements = python3,kivy/' buildozer.spec
           sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
 
-          sed -i 's/^#android.api = .*/android.api = 35/' buildozer.spec
-          sed -i 's/^#android.minapi = .*/android.minapi = 23/' buildozer.spec
-          sed -i 's|^#android.sdk_path =.*|android.sdk_path = /usr/local/lib/android/sdk|' buildozer.spec
-          sed -i 's/^#android.skip_update = False/android.skip_update = True/' buildozer.spec
-          sed -i 's/^#android.accept_sdk_license = False/android.accept_sdk_license = True/' buildozer.spec
+          python3 - <<'PY'
+          from pathlib import Path
 
-          echo "===== FuelMate Build Configuration ====="
-          grep -E '^(title|package.name|package.domain|requirements|orientation|android.api|android.minapi|android.sdk_path|android.skip_update|android.accept_sdk_license)' buildozer.spec
+          path = Path("buildozer.spec")
+          content = path.read_text()
+
+          content = "\n".join(
+              line for line in content.splitlines()
+              if not line.lstrip().startswith(
+                  ("android.skip_update =", "#android.skip_update =")
+              )
+          )
+
+          content = content.replace(
+              "[app]",
+              "[app]\nandroid.skip_update = True",
+              1
+          )
+
+          path.write_text(content + "\n")
+          PY
+
+          echo "===== VERIFY CONFIGURATION ====="
+          grep -n "android.skip_update" buildozer.spec
+          grep -n "android.sdk_path" buildozer.spec
 
       - name: Build Android APK
         run: |

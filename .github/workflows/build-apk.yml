@@ -77,6 +77,8 @@ jobs:
               "android.sdk_path": "/usr/local/lib/android/sdk",
               "android.skip_update": "True",
               "android.accept_sdk_license": "True",
+              "p4a.branch": "develop",
+              "p4a.commit": "5865575d81d53617784428ee29f57be2716311ea",
           }
 
           lines = content.splitlines()

@@ -228,15 +228,15 @@ class FuelMateApp(App):
 
         home = self.root.get_screen("home")
 
-        home.ids.current_km.text = str(
+        self.root.ids.current_km.text = str(
             settings["current_km"]
         )
 
-        home.ids.petrol_price.text = str(
+        self.root.ids.petrol_price.text = str(
             settings["petrol_price"]
         )
 
-        home.ids.mileage.text = str(
+        self.root.ids.mileage.text = str(
             settings["mileage"]
         )
 
@@ -244,7 +244,7 @@ class FuelMateApp(App):
 
         if target > 0:
 
-            home.ids.next_refuel.text = (
+            self.root.ids.next_refuel.text = (
                 f"{target:,.0f} KM"
             )
 
@@ -252,7 +252,7 @@ class FuelMateApp(App):
 
             remaining = target - current
 
-            home.ids.remaining.text = (
+            self.root.ids.remaining.text = (
                 f"{remaining:,.0f} KM remaining"
             )
 
@@ -263,15 +263,15 @@ class FuelMateApp(App):
             home = self.root.get_screen("home")
 
             current_km = float(
-                home.ids.current_km.text
+                self.root.ids.current_km.text
             )
 
             petrol_price = float(
-                home.ids.petrol_price.text
+                self.root.ids.petrol_price.text
             )
 
             mileage = float(
-                home.ids.mileage.text
+                self.root.ids.mileage.text
             )
 
             if current_km < 0 or petrol_price <= 0 or mileage <= 0:
@@ -295,7 +295,7 @@ class FuelMateApp(App):
             target = self.db.get_settings()["next_refuel_km"]
 
             if target > 0:
-                home.ids.remaining.text = (
+                self.root.ids.remaining.text = (
                     f"{target - current_km:,.0f} KM remaining"
                 )
 
@@ -312,25 +312,25 @@ class FuelMateApp(App):
             home = self.root.get_screen("home")
 
             current_km = float(
-                home.ids.current_km.text
+                self.root.ids.current_km.text
             )
 
             petrol_price = float(
-                home.ids.petrol_price.text
+                self.root.ids.petrol_price.text
             )
 
             mileage = float(
-                home.ids.mileage.text
+                self.root.ids.mileage.text
             )
 
             value = float(
-                home.ids.fuel_value.text
+                self.root.ids.fuel_value.text
             )
 
             if current_km < 0 or petrol_price <= 0 or mileage <= 0:
                 raise ValueError("Enter valid settings")
 
-            mode = home.ids.mode.text
+            mode = self.root.ids.mode.text
 
             mode_mapping = {
                 "Litres": "litres",
@@ -379,20 +379,20 @@ class FuelMateApp(App):
                 result
             )
 
-            home.ids.next_refuel.text = (
+            self.root.ids.next_refuel.text = (
                 f"{result['next_refuel_km']:,.0f} KM"
             )
 
-            home.ids.remaining.text = (
+            self.root.ids.remaining.text = (
                 f"{result['distance']:,.0f} KM additional range"
             )
 
-            home.ids.result.text = (
+            self.root.ids.result.text = (
                 f"Fuel: {result['litres']:.2f} L\n"
                 f"Range: {result['distance']:.0f} KM"
             )
 
-            home.ids.fuel_value.text = ""
+            self.root.ids.fuel_value.text = ""
 
             self.show_message(
                 "Fuel calculation saved successfully!"
@@ -412,7 +412,7 @@ class FuelMateApp(App):
 
         history_screen = self.root.get_screen("history")
 
-        history_list = history_screen.ids.history_list
+        history_list = self.root.ids.history_list
 
         history_list.clear_widgets()
 

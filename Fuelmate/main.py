@@ -6,7 +6,10 @@ from kivy.lang import Builder
 from kivy.metrics import dp
 from kivy.uix.popup import Popup
 from kivy.uix.label import Label
+from kivy.uix.button import Button
+from kivy.uix.textinput import TextInput
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.spinner import Spinner
 
 from services.fuel_calculator import FuelCalculator
 from services.database import FuelDatabase
@@ -55,107 +58,86 @@ ScreenManager:
                 height: "55dp"
 
             Label:
-                id: remaining
-                text: "Calculate your next refuel"
-                color: 0.7, 0.75, 0.8, 1
-                size_hint_y: None
-                height: "25dp"
-
-            Label:
-                text: "CURRENT ODOMETER (KM)"
+                text: "BIKE SETTINGS"
                 color: 0.7, 0.8, 0.9, 1
                 size_hint_y: None
-                height: "22dp"
+                height: "30dp"
 
-            TextInput:
-                id: current_km
-                input_filter: "float"
-                multiline: False
-                font_size: "20sp"
+            BoxLayout:
+                size_hint_y: None
+                height: "45dp"
+                spacing: "8dp"
+
+                Label:
+                    text: "Current Odometer"
+                    halign: "left"
+
+                Label:
+                    id: current_km_value
+                    text: "0 KM"
+                    size_hint_x: 0.7
+
+                Button:
+                    text: "✎"
+                    size_hint_x: 0.25
+                    on_release: app.edit_setting("current_km")
+
+            BoxLayout:
+                size_hint_y: None
+                height: "45dp"
+                spacing: "8dp"
+
+                Label:
+                    text: "Petrol Price"
+                    halign: "left"
+
+                Label:
+                    id: petrol_price_value
+                    text: "₹0/L"
+                    size_hint_x: 0.7
+
+                Button:
+                    text: "✎"
+                    size_hint_x: 0.25
+                    on_release: app.edit_setting("petrol_price")
+
+            BoxLayout:
                 size_hint_y: None
                 height: "45dp"
 
-            Label:
-                text: "PETROL PRICE / LITRE (₹)"
-                color: 0.7, 0.8, 0.9, 1
-                size_hint_y: None
-                height: "22dp"
+                Label:
+                    text: "Bike Mileage"
+                    halign: "left"
 
-            TextInput:
-                id: petrol_price
-                input_filter: "float"
-                multiline: False
-                size_hint_y: None
-                height: "45dp"
-
-            Label:
-                text: "BIKE MILEAGE (KM/L)"
-                color: 0.7, 0.8, 0.9, 1
-                size_hint_y: None
-                height: "22dp"
-
-            TextInput:
-                id: mileage
-                input_filter: "float"
-                multiline: False
-                size_hint_y: None
-                height: "45dp"
-
-            Button:
-                text: "SAVE SETTINGS"
-                size_hint_y: None
-                height: "42dp"
-                background_normal: ""
-                background_color: 0.15, 0.25, 0.32, 1
-                on_release: app.save_settings()
-
-            Spinner:
-                id: mode
-                text: "Litres"
-                values: ["Litres", "Price (₹)", "Kilometres"]
-                size_hint_y: None
-                height: "48dp"
-
-            TextInput:
-                id: fuel_value
-                hint_text: "Enter amount"
-                input_filter: "float"
-                multiline: False
-                size_hint_y: None
-                height: "48dp"
-
-            Button:
-                text: "CALCULATE NEXT REFUEL"
-                size_hint_y: None
-                height: "52dp"
-                background_normal: ""
-                background_color: 0.1, 0.65, 0.4, 1
-                on_release: app.calculate_fuel()
+                Label:
+                    id: mileage_value
+                    text: "0 KM/L"
 
             Label:
                 id: result
                 text: ""
                 color: 1, 1, 1, 1
                 font_size: "15sp"
+                size_hint_y: None
+                height: "55dp"
 
             Widget:
-                size_hint_y: 1
 
-            BoxLayout:
+            Button:
+                text: "ADD FUEL"
+                size_hint_y: None
+                height: "55dp"
+                background_normal: ""
+                background_color: 0.1, 0.65, 0.4, 1
+                on_release: app.start_fuel_entry()
+
+            Button:
+                text: "HISTORY"
                 size_hint_y: None
                 height: "50dp"
-                spacing: "10dp"
-
-                Button:
-                    text: "HOME"
-                    background_normal: ""
-                    background_color: 0.1, 0.65, 0.4, 1
-
-                Button:
-                    text: "HISTORY"
-                    background_normal: ""
-                    background_color: 0.15, 0.25, 0.32, 1
-                    on_release: app.open_history()
+                background_normal: ""
+                background_color: 0.15, 0.25, 0.32, 1
+                on_release: app.open_history()
 
 
     Screen:
@@ -182,7 +164,6 @@ ScreenManager:
                 height: "50dp"
 
             ScrollView:
-
                 BoxLayout:
                     id: history_list
                     orientation: "vertical"
@@ -191,15 +172,13 @@ ScreenManager:
                     size_hint_y: None
                     height: self.minimum_height
 
-            BoxLayout:
+            Button:
+                text: "BACK TO HOME"
                 size_hint_y: None
                 height: "50dp"
-
-                Button:
-                    text: "BACK TO HOME"
-                    background_normal: ""
-                    background_color: 0.1, 0.65, 0.4, 1
-                    on_release: app.go_home()
+                background_normal: ""
+                background_color: 0.1, 0.65, 0.4, 1
+                on_release: app.go_home()
 """
 
 
@@ -222,25 +201,30 @@ class FuelMateApp(App):
 
         return self.root
 
+    # -------------------------
+    # SETTINGS
+    # -------------------------
+
     def load_settings(self):
 
         settings = self.db.get_settings()
 
-        home = self.root.get_screen("home")
-
-        self.root.ids.current_km.text = str(
-            settings["current_km"]
-        )
-
-        self.root.ids.petrol_price.text = str(
-            settings["petrol_price"]
-        )
-
-        self.root.ids.mileage.text = str(
-            settings["mileage"]
-        )
-
+        current_km = settings["current_km"]
+        petrol_price = settings["petrol_price"]
+        mileage = settings["mileage"]
         target = settings["next_refuel_km"]
+
+        self.root.ids.current_km_value.text = (
+            f"{current_km:,.0f} KM"
+        )
+
+        self.root.ids.petrol_price_value.text = (
+            f"₹{petrol_price:.2f}/L"
+        )
+
+        self.root.ids.mileage_value.text = (
+            f"{mileage:.1f} KM/L"
+        )
 
         if target > 0:
 
@@ -248,95 +232,293 @@ class FuelMateApp(App):
                 f"{target:,.0f} KM"
             )
 
-            current = settings["current_km"]
+        else:
 
-            remaining = target - current
+            self.root.ids.next_refuel.text = "Not calculated"
 
-            self.root.ids.remaining.text = (
-                f"{remaining:,.0f} KM remaining"
+    def edit_setting(self, setting_key):
+
+        settings = self.db.get_settings()
+
+        titles = {
+            "current_km": "Edit Current Odometer",
+            "petrol_price": "Edit Petrol Price"
+        }
+
+        current_value = settings[setting_key]
+
+        layout = BoxLayout(
+            orientation="vertical",
+            padding=dp(15),
+            spacing=dp(12)
+        )
+
+        value_input = TextInput(
+            text=str(current_value),
+            input_filter="float",
+            multiline=False,
+            size_hint_y=None,
+            height=dp(45)
+        )
+
+        layout.add_widget(
+            Label(
+                text=titles[setting_key],
+                size_hint_y=None,
+                height=dp(35)
             )
+        )
 
-    def save_settings(self):
+        layout.add_widget(value_input)
+
+        buttons = BoxLayout(
+            size_hint_y=None,
+            height=dp(45),
+            spacing=dp(10)
+        )
+
+        popup = Popup(
+            title="FuelMate Settings",
+            content=layout,
+            size_hint=(0.88, None),
+            height=dp(230),
+            auto_dismiss=False
+        )
+
+        cancel_btn = Button(text="Cancel")
+        save_btn = Button(text="Save")
+
+        cancel_btn.bind(
+            on_release=lambda *_: popup.dismiss()
+        )
+
+        save_btn.bind(
+            on_release=lambda *_: self.save_setting_edit(
+                popup,
+                setting_key,
+                value_input.text
+            )
+        )
+
+        buttons.add_widget(cancel_btn)
+        buttons.add_widget(save_btn)
+
+        layout.add_widget(buttons)
+
+        popup.open()
+
+    def save_setting_edit(self, popup, setting_key, value):
 
         try:
 
-            home = self.root.get_screen("home")
+            new_value = float(value)
 
-            current_km = float(
-                self.root.ids.current_km.text
-            )
+            if setting_key == "current_km" and new_value < 0:
+                raise ValueError("Odometer cannot be negative")
 
-            petrol_price = float(
-                self.root.ids.petrol_price.text
-            )
-
-            mileage = float(
-                self.root.ids.mileage.text
-            )
-
-            if current_km < 0 or petrol_price <= 0 or mileage <= 0:
-                raise ValueError("Enter valid positive values")
+            if setting_key == "petrol_price" and new_value <= 0:
+                raise ValueError("Petrol price must be positive")
 
             self.db.update_setting(
-                "current_km", current_km
+                setting_key,
+                new_value
             )
 
-            self.db.update_setting(
-                "petrol_price", petrol_price
+            popup.dismiss()
+
+            self.load_settings()
+
+            self.show_message(
+                "Settings updated successfully!"
             )
-
-            self.db.update_setting(
-                "mileage", mileage
-            )
-
-            # Do not change next_refuel_km here.
-            # The previous target must be preserved.
-
-            target = self.db.get_settings()["next_refuel_km"]
-
-            if target > 0:
-                self.root.ids.remaining.text = (
-                    f"{target - current_km:,.0f} KM remaining"
-                )
-
-            self.show_message("Settings saved successfully!")
 
         except ValueError as error:
 
             self.show_message(str(error))
 
-    def calculate_fuel(self):
+    # -------------------------
+    # FUEL ENTRY FLOW
+    # -------------------------
+
+    def start_fuel_entry(self):
+
+        settings = self.db.get_settings()
+
+        layout = BoxLayout(
+            orientation="vertical",
+            padding=dp(15),
+            spacing=dp(12)
+        )
+
+        layout.add_widget(
+            Label(
+                text="Enter your current odometer reading",
+                size_hint_y=None,
+                height=dp(40)
+            )
+        )
+
+        odo_input = TextInput(
+            text=str(settings["current_km"]),
+            hint_text="Current KM",
+            input_filter="float",
+            multiline=False,
+            size_hint_y=None,
+            height=dp(48)
+        )
+
+        layout.add_widget(odo_input)
+
+        buttons = BoxLayout(
+            size_hint_y=None,
+            height=dp(45),
+            spacing=dp(10)
+        )
+
+        popup = Popup(
+            title="Current Odometer",
+            content=layout,
+            size_hint=(0.9, None),
+            height=dp(240),
+            auto_dismiss=False
+        )
+
+        cancel_btn = Button(text="Cancel")
+        continue_btn = Button(text="Continue")
+
+        cancel_btn.bind(
+            on_release=lambda *_: popup.dismiss()
+        )
+
+        continue_btn.bind(
+            on_release=lambda *_: self.confirm_odometer(
+                popup,
+                odo_input.text
+            )
+        )
+
+        buttons.add_widget(cancel_btn)
+        buttons.add_widget(continue_btn)
+
+        layout.add_widget(buttons)
+
+        popup.open()
+
+    def confirm_odometer(self, popup, value):
 
         try:
 
-            home = self.root.get_screen("home")
+            current_km = float(value)
 
-            current_km = float(
-                self.root.ids.current_km.text
+            if current_km < 0:
+                raise ValueError("Invalid odometer reading")
+
+            popup.dismiss()
+
+            self.open_fuel_popup(current_km)
+
+        except ValueError as error:
+
+            self.show_message(str(error))
+
+    def open_fuel_popup(self, current_km):
+
+        layout = BoxLayout(
+            orientation="vertical",
+            padding=dp(15),
+            spacing=dp(12)
+        )
+
+        layout.add_widget(
+            Label(
+                text=f"Odometer: {current_km:,.0f} KM",
+                size_hint_y=None,
+                height=dp(35)
             )
+        )
 
-            petrol_price = float(
-                self.root.ids.petrol_price.text
+        mode_spinner = Spinner(
+            text="Litres",
+            values=["Litres", "Price (₹)"],
+            size_hint_y=None,
+            height=dp(48)
+        )
+
+        layout.add_widget(mode_spinner)
+
+        value_input = TextInput(
+            hint_text="Enter fuel amount",
+            input_filter="float",
+            multiline=False,
+            size_hint_y=None,
+            height=dp(48)
+        )
+
+        layout.add_widget(value_input)
+
+        buttons = BoxLayout(
+            size_hint_y=None,
+            height=dp(45),
+            spacing=dp(10)
+        )
+
+        popup = Popup(
+            title="Add Fuel",
+            content=layout,
+            size_hint=(0.9, None),
+            height=dp(285),
+            auto_dismiss=False
+        )
+
+        cancel_btn = Button(text="Cancel")
+        calculate_btn = Button(text="Calculate")
+
+        cancel_btn.bind(
+            on_release=lambda *_: popup.dismiss()
+        )
+
+        calculate_btn.bind(
+            on_release=lambda *_: self.calculate_fuel(
+                current_km,
+                mode_spinner.text,
+                value_input.text,
+                popup
             )
+        )
 
-            mileage = float(
-                self.root.ids.mileage.text
-            )
+        buttons.add_widget(cancel_btn)
+        buttons.add_widget(calculate_btn)
 
-            value = float(
-                self.root.ids.fuel_value.text
-            )
+        layout.add_widget(buttons)
 
-            if current_km < 0 or petrol_price <= 0 or mileage <= 0:
-                raise ValueError("Enter valid settings")
+        popup.open()
 
-            mode = self.root.ids.mode.text
+    def calculate_fuel(
+        self,
+        current_km,
+        selected_mode,
+        input_value,
+        popup
+    ):
+
+        try:
+
+            value = float(input_value)
+
+            if value <= 0:
+                raise ValueError("Enter a valid fuel amount")
+
+            settings = self.db.get_settings()
+
+            petrol_price = settings["petrol_price"]
+            mileage = settings["mileage"]
 
             mode_mapping = {
                 "Litres": "litres",
-                "Price (₹)": "price",
-                "Kilometres": "km"
+                "Price (₹)": "price"
             }
+
+            mode = mode_mapping[selected_mode]
 
             calculator = FuelCalculator(
                 petrol_price,
@@ -345,22 +527,15 @@ class FuelMateApp(App):
 
             result = calculator.calculate(
                 current_km,
-                mode_mapping[mode],
+                mode,
                 value
             )
 
-            # Save current settings
+            # Save current odometer
 
             self.db.update_setting(
-                "current_km", current_km
-            )
-
-            self.db.update_setting(
-                "petrol_price", petrol_price
-            )
-
-            self.db.update_setting(
-                "mileage", mileage
+                "current_km",
+                current_km
             )
 
             # Save next refuel target
@@ -370,37 +545,35 @@ class FuelMateApp(App):
                 result["next_refuel_km"]
             )
 
-            # Save history
+            # Save fuel history
 
             self.db.add_history(
                 current_km,
-                mode_mapping[mode],
+                mode,
                 value,
                 result
             )
 
-            self.root.ids.next_refuel.text = (
-                f"{result['next_refuel_km']:,.0f} KM"
-            )
+            popup.dismiss()
 
-            self.root.ids.remaining.text = (
-                f"{result['distance']:,.0f} KM additional range"
-            )
+            self.load_settings()
 
             self.root.ids.result.text = (
                 f"Fuel: {result['litres']:.2f} L\n"
                 f"Range: {result['distance']:.0f} KM"
             )
 
-            self.root.ids.fuel_value.text = ""
-
             self.show_message(
-                "Fuel calculation saved successfully!"
+                "Fuel entry saved successfully!"
             )
 
         except (ValueError, KeyError) as error:
 
             self.show_message(str(error))
+
+    # -------------------------
+    # HISTORY
+    # -------------------------
 
     def open_history(self):
 
@@ -409,8 +582,6 @@ class FuelMateApp(App):
         self.root.current = "history"
 
     def load_history(self):
-
-        history_screen = self.root.get_screen("history")
 
         history_list = self.root.ids.history_list
 
@@ -466,6 +637,7 @@ class FuelMateApp(App):
             )
 
             with card.canvas.before:
+
                 from kivy.graphics import Color, RoundedRectangle
 
                 Color(0.12, 0.15, 0.20, 1)
@@ -477,6 +649,7 @@ class FuelMateApp(App):
                 )
 
             def update_card(instance, value):
+
                 instance.background.pos = instance.pos
                 instance.background.size = instance.size
 
@@ -497,12 +670,15 @@ class FuelMateApp(App):
                     color=(1, 1, 1, 1),
                     halign="left",
                     valign="middle",
-                    font_size="13sp",
-                    text_size=(None, None)
+                    font_size="13sp"
                 )
             )
 
             history_list.add_widget(card)
+
+    # -------------------------
+    # NAVIGATION / MESSAGES
+    # -------------------------
 
     def go_home(self):
 

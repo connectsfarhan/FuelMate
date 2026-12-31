@@ -61,18 +61,50 @@ jobs:
           source ~/build-env/bin/activate
           buildozer init
 
-          sed -i 's/^title = .*/title = FuelMate/' buildozer.spec
-          sed -i 's/^package.name = .*/package.name = fuelmate/' buildozer.spec
-          sed -i 's/^package.domain = .*/package.domain = org.farhan/' buildozer.spec
-          sed -i 's/^requirements = .*/requirements = python3,kivy/' buildozer.spec
-          sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
 
-          sed -i 's/^# *android.build_tools_version = .*/android.build_tools_version = 35.0.0/' buildozer.spec
-          sed -i 's/^# *android.api = .*/android.api = 35/' buildozer.spec
-          sed -i 's/^# *android.accept_sdk_license = .*/android.accept_sdk_license = True/' buildozer.spec
+          spec = Path("buildozer.spec")
+          text = spec.read_text()
+
+          settings = {
+              "title": "FuelMate",
+              "package.name": "fuelmate",
+              "package.domain": "org.farhan",
+              "requirements": "python3,kivy",
+              "orientation": "portrait",
+              "android.api": "35",
+              "android.sdk_path": os.environ["ANDROID_HOME"],
+              "android.accept_sdk_license": "True",
+              "android.skip_update": "True",
+          }
+
+          lines = text.splitlines()
+          for key, value in settings.items():
+              prefix = f"{key} ="
+              matches = [
+                  index for index, line in enumerate(lines)
+                  if line.lstrip().startswith(prefix)
+                  or line.lstrip().startswith(f"# {prefix}")
+                  or line.lstrip().startswith(f"#{prefix}")
+              ]
+              replacement = f"{prefix} {value}"
+              if matches:
+                  lines[matches[0]] = replacement
+              else:
+                  lines.append(replacement)
+
+          spec.write_text("\n".join(lines) + "\n")
+          PY
+
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
           echo "Buildozer configuration prepared"
-          grep -E '^(title|package.name|package.domain|requirements|orientation|android.build_tools_version|android.api|android.accept_sdk_license)' buildozer.spec
+          grep -E '^(title|package.name|package.domain|requirements|orientation|android.api|android.sdk_path|android.accept_sdk_license|android.skip_update)' buildozer.spec
 
 
       - name: Build Android APK

@@ -72,6 +72,7 @@ jobs:
               "package.domain": "org.farhan",
               "requirements": "python3,kivy",
               "orientation": "portrait",
+              "source.dir": "Fuelmate",
               "android.api": "35",
               "android.minapi": "24",
               "android.sdk_path": "/usr/local/lib/android/sdk",
